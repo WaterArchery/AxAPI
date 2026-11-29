@@ -72,6 +72,7 @@ public abstract class AxPlugin extends JavaPlugin {
         manager.withMaxDepth(FeatureFlags.LIBRARY_DOWNLOADER_DEPTH.get());
         DependencyManagerWrapper wrapper = new DependencyManagerWrapper(manager);
         wrapper.repository("https://repo.artillex-studios.com/releases/");
+        wrapper.repository("https://raw.githubusercontent.com/WaterArchery/AxAPI/maven-repo/");
         wrapper.relocate("org{}apache{}commons{}math3", "com.artillexstudios.axapi.libs.math3");
         wrapper.relocate("com{}github{}benmanes", "com.artillexstudios.axapi.libs.caffeine");
 
