@@ -16,6 +16,7 @@ import com.artillexstudios.axapi.utils.logging.LogUtils;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import it.unimi.dsi.fastutil.objects.ReferenceSets;
 import org.bukkit.Bukkit;
@@ -132,16 +133,28 @@ public final class EntityTracker {
             return;
         }
 
+        List<TrackedEntity> entities = new ArrayList<>(this.entityMap.values());
+        if (entities.isEmpty()) {
+            return;
+        }
+
         // We can safely keep a cache of players in the worlds, as we can spare tracking a new player a tick later
         // This also reduces the strain on the GC as less objects are wasted (ServerPlayerWrapper)
         // We are only ever reading from this map, so thread safety doesn't matter
+        ReferenceSet<World> trackedWorlds = new ReferenceOpenHashSet<>();
+        for (TrackedEntity trackedEntity : entities) {
+            trackedWorlds.add(trackedEntity.world);
+        }
+
         List<World> worlds = Bukkit.getWorlds();
         Map<World, List<ServerPlayerWrapper>> tracking = new IdentityArrayMap<>(worlds.size() + 1);
         for (World world : worlds) {
-            tracking.put(world, TrackedEntity.getPlayersInWorld(world));
+            if (trackedWorlds.contains(world)) {
+                tracking.put(world, TrackedEntity.getPlayersInWorld(world));
+            }
         }
 
-        this.trackingQueue.addAll(this.entityMap.values());
+        this.trackingQueue.addAll(entities);
         for (int i = 0; i < FeatureFlags.PACKET_ENTITY_TRACKER_THREADS.get(); i++) {
             this.service.execute(() -> {
                 TrackedEntity tracked;
